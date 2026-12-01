@@ -1,6 +1,5 @@
 import datetime as dt
 from skyfield.api import load
-import utils
 
 
 ts = load.timescale()

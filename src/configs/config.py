@@ -26,7 +26,7 @@ MIN_SCALE, MAX_SCALE = 1e-09, 1e-05
 MASS_CENTER_LINEWIDTH = 1
 
 # Стартовая частота отрисовки
-FPS = 40
+FPS = 60
 
 # Количество земных дней проходящих за секунду использования программы
 TIME_SEC = dt.timedelta(days=90)
@@ -63,3 +63,37 @@ PLANET_COLORS = [
 	[0.55, 0.85, 0.8, 1.0],
 	[0.25, 0.4, 0.85, 1.0]
 ]
+
+RU2ENG = {
+	'Цветовая тема:': 'Color scheme',
+	'Центр координат:': 'Coordinate center',
+	'Центр масс': 'Planets Barycenter',
+	'Солнце': 'Sun',
+	'Меркурий': 'Mercury',
+	'Венера': 'Venus',
+	'Земля': 'Earth',
+	'Марс': 'Mars',
+	'Юпитер': 'Jupiter',
+	'Сатурн': 'Saturn',
+	'Уран': 'Uranus',
+	'Нептун': 'Neptune',
+	'Время учета позиций': 'Position recording time',
+	'Внутренних планет:': 'Inner planets:',
+	'Внешних планет:': 'Outer planets:',
+	'Луна': 'Moon',
+	'Подписи небесных тел:': 'Labels of celestial bodies:',
+	'Красная точка:': 'Red dot:',
+	'Таблица расстояний:': 'Distance table:',
+	'Графики:': 'Plots:',
+	'Масштаб Луны:': 'Scale of the Moon:',
+	'Скорость:': 'Speed:',
+	'Ввод даты в формате: B.C./A.D. год-номер месяца-номер дня': 'nter the date in the format: B.C./A.D. year-month number-day number',
+	'Установить дату:': 'Set date:',
+	'Объект': 'Object',
+	'Градус': 'Degree',
+	'Расстояние от Земли (км)': 'Distance from Earth (km)',
+	'Диапозон времени:': 'Time span:',
+	'Мин. y:': '',
+	'Диапозон y:': '',
+	'Если кликнуть мышью внутри графика, то тут появятся значения координат.': 'If you click inside the graph, the coordinate values ​​will appear there.'
+}

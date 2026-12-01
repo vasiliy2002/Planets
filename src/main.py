@@ -23,6 +23,7 @@ import math
 from kivy.graphics import PushMatrix, PopMatrix, Rotate
 from kivy.uix.label import Label
 from graphic_manager import GraphicManager
+import builders
 
 ts = load.timescale()
 
@@ -45,7 +46,6 @@ class MainWidget(Widget):
         self.mass_center = None
         self.time_speed = config.TIME_SEC
         self.fps = config.FPS
-        self.root_time = config.ROOT_DATE
         self.time = config.START_DATE
         self.planets = list()
         self.moon = None
@@ -61,7 +61,7 @@ class MainWidget(Widget):
         w, h = self.width, self.height
 
         self.gm.create_background(self.canvas.before, cx, cy, w, h, theme['SPACE_COLOR'])
-        self.sun = utils.build_sun(self.gm, self.canvas, theme, self.add_widget)
+        self.sun = builders.build_sun(self.gm, self.canvas, theme, self.add_widget)
         self.gm.create_body(self.canvas, 'Red dot', (1., 0., 0., 0.), 6)
         self.origin = self.sun
 
@@ -69,15 +69,15 @@ class MainWidget(Widget):
             a = RADIUSES[i]
             e = ECCENTRICITIES[i]
 
-            planet = utils.build_planet(self.gm, theme, config.PLANET_COLORS[i], self.add_widget, w, h, self.canvas,
+            planet = builders.build_planet(self.gm, theme, config.PLANET_COLORS[i], self.add_widget, w, h, self.canvas,
                 PLANET_NAMES[i], MASSES[i], PERIODS[i], ANGLES[i], PERIHELION[i], a, e, self.sun)
             self.planets.append(planet)
 
-        self.moon = utils.build_moon(self.gm, self.canvas, "Луна", MOON_MASS, (0.85, 0.85, 0.85, 1.0), theme['ORBITS_COLOR'],
+        self.moon = builders.build_moon(self.gm, self.canvas, "Луна", MOON_MASS, (0.85, 0.85, 0.85, 1.0), theme['ORBITS_COLOR'],
             self.add_widget, self.sun, self.planets[2], w, h)
 
-        self.mass_center = utils.build_mass_center(self.gm, "Центр масс", self.canvas, theme['MASS_CENTER'], self.sun, self.add_widget)
-
+        self.mass_center = builders.build_mass_center(self.gm, "Центр масс", self.canvas, theme['MASS_CENTER'], self.sun, self.add_widget)
+        self.gravity_center = builders.build_gravity_center(self.gm, "Точки грав. равновесия", self.canvas, self.planets, self.sun)
         self.dists_manager = DistsManager(self.planets, self.sun, self.mass_center)
 
     def set_red_dot(self, checkbox, value):
@@ -115,6 +115,8 @@ class MainWidget(Widget):
             return self.moon
         elif name == 'Центр масс':
             return self.mass_center
+        elif name == 'Точки грав. равновесия':
+            return self.gravity_center
         else:
             for planet in self.planets:
                 if planet.name == name:
@@ -131,6 +133,8 @@ class MainWidget(Widget):
 
         for planet in self.planets:
             planet.change_origin(body)
+
+        self.gravity_center.change_origin(body)
 
         self.dists_manager.clear_dists()
 
@@ -193,6 +197,7 @@ class MainWidget(Widget):
             planet.update_size(cx, cy, w, h, self.scale)
 
         self.mass_center.update_size(cx, cy, w, h, self.scale)
+        self.gravity_center.update_size(cx, cy, w, h, self.scale)
     
     def update_planets_info(self):
         earthx, earthy = self.planets[2].get_xy()
@@ -211,8 +216,11 @@ class MainWidget(Widget):
         center_x, center_y, masses = utils.get_centers_and_masses(self.planets)
         self.mass_center.update_pos(self.time, centers_x=center_x, centers_y=center_y, masses=masses)
 
+        self.gravity_center.update_pos(self.time)
+
         if self.plot_widget.bg_color.a != 0:
             self.dists_manager.log_dists(self.time)
+
 
     def draw_plots(self, delta_t):
         if self.plot_widget.bg_color.a != 0:
@@ -233,6 +241,7 @@ class MainWidget(Widget):
         self.moon.update_graphic(cx, cy, w, h, self.scale)
         self.sun.update_graphic(cx, cy, w, h, self.scale)
         self.mass_center.update_graphic(cx, cy, w, h, self.scale)
+        self.gravity_center.update_graphic(cx, cy, w, h, self.scale)
 
     def update(self, delta_t):
         self.update_poses()

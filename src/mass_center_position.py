@@ -31,7 +31,7 @@ class MassCenterPosition():
             ox, oy = self.origin.get_xy()
             return x - ox, y - oy
 
-    def update_pos(self, t, **kwargs): #(self, centers_x, centers_y, masses, t, save_history=True):
+    def update_pos(self, t, **kwargs):
         x, y = 0, 0
 
         centers_x = kwargs['centers_x']

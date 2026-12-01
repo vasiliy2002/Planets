@@ -33,6 +33,8 @@ class KeplerBody:
         self.body_graphics.clear_trajectory()
 
     def set_label_visible(self, visible):
+        if not self.label:
+            return
         self.show_label = visible
         self.label.opacity = int((self.show_label) and (self.active))
 
@@ -47,6 +49,8 @@ class KeplerBody:
         return (self.origin != None) and ((self.origin.name != "Солнце") or (self.name == "Центр масс")) and self.active and self.show_trace
 
     def update_pos(self, t, **kwargs):
+        if not self.active:
+            return
         self.body_position.update_pos(t, **kwargs)
 
     def append_trajectory(self, t):
@@ -94,6 +98,8 @@ class KeplerBody:
         self.update_label()
 
     def update_label(self):
+        if not self.label:
+            return
         ellipse = self.body_graphics.planet_graphic.instruction
         self.label.pos = (ellipse.pos[0] - self.label.size[0] // 2 + ellipse.size[0] // 2, ellipse.pos[1] + ellipse.size[0])
 
@@ -105,6 +111,9 @@ class KeplerBody:
 
     def get_xy(self):
         return self.body_position.get_xy()
+
+    def get_origin_coords(self):
+        return self.body_position.get_origin_coords()
 
     def get_polar_coords(self):
         return self.body_position.get_polar_coords()
