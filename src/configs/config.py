@@ -53,3 +53,47 @@ START_POS = [
 	#(250.5450920 * math.pi / 180) # Плутон
 ]
 
+PLANET_COLORS = [
+	[0.65, 0.65, 0.68, 1.0],
+	[0.9, 0.75, 0.5, 1.0],
+	[0.2, 0.55, 0.9, 1.0],
+	[0.85, 0.3, 0.2, 1.0],
+	[0.85, 0.45, 0.2, 1.0],
+	[0.95, 0.88, 0.55, 1.0],
+	[0.55, 0.85, 0.8, 1.0],
+	[0.25, 0.4, 0.85, 1.0]
+]
+
+RU2ENG = {
+	'Цветовая тема:': 'Color scheme',
+	'Центр координат:': 'Coordinate center',
+	'Центр масс': 'Planets Barycenter',
+	'Солнце': 'Sun',
+	'Меркурий': 'Mercury',
+	'Венера': 'Venus',
+	'Земля': 'Earth',
+	'Марс': 'Mars',
+	'Юпитер': 'Jupiter',
+	'Сатурн': 'Saturn',
+	'Уран': 'Uranus',
+	'Нептун': 'Neptune',
+	'Время учета позиций': 'Position recording time',
+	'Внутренних планет:': 'Inner planets:',
+	'Внешних планет:': 'Outer planets:',
+	'Луна': 'Moon',
+	'Подписи небесных тел:': 'Labels of celestial bodies:',
+	'Красная точка:': 'Red dot:',
+	'Таблица расстояний:': 'Distance table:',
+	'Графики:': 'Plots:',
+	'Масштаб Луны:': 'Scale of the Moon:',
+	'Скорость:': 'Speed:',
+	'Ввод даты в формате: B.C./A.D. год-номер месяца-номер дня': 'nter the date in the format: B.C./A.D. year-month number-day number',
+	'Установить дату:': 'Set date:',
+	'Объект': 'Object',
+	'Градус': 'Degree',
+	'Расстояние от Земли (км)': 'Distance from Earth (km)',
+	'Диапозон времени:': 'Time span:',
+	'Мин. y:': '',
+	'Диапозон y:': '',
+	'Если кликнуть мышью внутри графика, то тут появятся значения координат.': 'If you click inside the graph, the coordinate values ​​will appear there.'
+}

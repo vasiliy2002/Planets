@@ -8,10 +8,27 @@ import math
 from kivy.uix.dropdown import DropDown
 from kivy.uix.textinput import TextInput
 from styles import styles_dict
-from widgets import PlanetsPosesInfo, AddTrack
+from widgets import PlanetsPosesInfo, AddTrack, PlotWidget
 from kivy.uix.popup import Popup
 import re
 from scipy import optimize
+from kivy.uix.slider import Slider
+from kivy.uix.checkbox import CheckBox
+from consts import *
+
+def xy2polar(x, y):
+    r = math.sqrt(x**2 + y**2)
+    x, y = x / r, y / r
+    angle = math.acos(x)
+    if y < 0:
+        angle *= -1
+    angle = (angle + 2 * math.pi) % (2 * math.pi)
+    angle = angle/math.pi*180
+    return (r, angle)
+
+def radians(x):
+    x = x % 360
+    return (x * math.pi / 180)
 
 def kepler_eq(E, M, e):
   return E - e * math.sin(E) - M
@@ -60,7 +77,7 @@ def get_centers_and_masses(planets):
 
     return center_x, center_y, mass
 
-def coord2window(pos, c, size, scale):
+def coord2window(pos, c, scale):
     return c + pos * scale
 
 def coords2window(pos_x, pos_y, cx, cy, w, h, scale):
@@ -69,7 +86,7 @@ def coords2window(pos_x, pos_y, cx, cy, w, h, scale):
 
 def build_canvas(mw):
 
-    earthx, earthy = mw.planets[2].get_xy()
+    earthx, earthy = mw.planets[2].body_position.get_xy()
     planets_info = PlanetsPosesInfo(earthx, earthy, mw.planets, cols=3, col_default_width=150, row_default_height=30)
 
     mw.add_widget(planets_info)
@@ -123,11 +140,148 @@ def build_control_panel(control_panel, mw, change_color):
     theme_layout.add_widget(theme_label)
     theme_layout.add_widget(dropdown_button)
 
+    # Выбор центра координат
+    origin_layout = BoxLayout(spacing=10)
+    origin_label = Label(text="Центр координат:")
+
+    origin_dropdown = DropDown()
+    origin_dropdown_buttons = list()
+
+    for body in ['Центр масс', 'Солнце'] + PLANET_NAMES:
+        origin_btn = Button(text=body, size_hint_y=None)
+        origin_btn.bind(on_release=lambda btn: (origin_dropdown.select(btn.text), mw.change_origin(btn.text)))
+
+        origin_dropdown.add_widget(origin_btn)
+        origin_dropdown_buttons.append(origin_btn)
+
+    origin_dropdown_button = Button(text='Солнце')
+    origin_dropdown_buttons.append(origin_dropdown_button)
+    origin_dropdown_button.bind(on_release=origin_dropdown.open)
+
+    origin_dropdown.bind(on_select=lambda instance, x: setattr(origin_dropdown_button, 'text', x))
+    origin_layout.add_widget(origin_label)
+    origin_layout.add_widget(origin_dropdown_button)
+
+    # Длина траектории
+    trajectory_all_label = Label(text="Время учета позиций")
+
+    trajectory_inner_layout, trajectory_outer_layout = BoxLayout(spacing=10), BoxLayout(spacing=10)
+    static_labels = list()
+    length_labels = list()
+
+    for i, trajectory_layout in enumerate([trajectory_inner_layout, trajectory_outer_layout]):
+        text = "Внешних планет:" if i else "Внутренних планет:"
+        trajectory_length_label = Label(text=text, halign='center')
+        trajectory_time_label = Label(text="years=1.0", halign='right', size_hint_x=0.3)
+        
+        static_labels.append(trajectory_length_label)
+        length_labels.append(trajectory_time_label)
+        
+        trajectory_slider = Slider(min=-2, max=8, value=0)
+
+        trajectory_slider.outer = i
+        trajectory_slider.bind(on_touch_move=lambda instance, touch: mw.set_trajectory_length(instance))
+        trajectory_slider.bind(on_touch_up=lambda instance, touch: mw.set_trajectory_length(instance))
+
+        trajectory_layout.add_widget(trajectory_length_label)
+        trajectory_layout.add_widget(trajectory_time_label)
+        trajectory_layout.add_widget(trajectory_slider)
+
+    mw.inner_trajectory_time_label = length_labels[0]
+    mw.outer_trajectory_time_label = length_labels[1]
+    #trajectory_length_label.text_size[0] = trajectory_length_label.size[0]
+
+
     # Кнопка центра масс
+    """
     btn = Button(text="Центр масс", font_size=16)
     btn.bind(on_press=mw.draw_mass_center)
+    """
+
+    # Отображение планет
+    objects = ['Центр масс', 'Солнце'] + PLANET_NAMES + ['Луна', 'Точки грав. равновесия']
+    layouts = list()
+    object_labels = list()
+
+    for name in objects:
+        object_layout = BoxLayout(spacing=10)
+        object_label = Label(text=name)
+        object_checkbox = CheckBox()
+        object_checkbox.name = name
+
+        if name != "Центр масс" and name != 'Точки грав. равновесия':
+            object_checkbox.active = True
+        object_checkbox.bind(active=lambda instance, value: mw.set_visible(instance.name, value))
+
+        object_layout.add_widget(object_label)
+        object_layout.add_widget(object_checkbox)
+
+        layouts.append(object_layout)
+        object_labels.append(object_label)
+
+    # Отображение подписей
+    planet_names_layout = BoxLayout(spacing=10)
+
+    planet_names_label = Label(text='Подписи небесных тел:')
+    planet_names_checkbox = CheckBox()
+
+    planet_names_checkbox.active = True
+    planet_names_checkbox.bind(active=mw.set_labels)
+
+    planet_names_layout.add_widget(planet_names_label)
+    planet_names_layout.add_widget(planet_names_checkbox)
+
+    # Красная точка в центре Солнца
+    red_dot_layout = BoxLayout(spacing=10)
+
+    red_dot_label = Label(text="Красная точка:")
+    red_dot_checkbox = CheckBox()
+
+    red_dot_checkbox.bind(active=mw.set_red_dot)
+
+    red_dot_layout.add_widget(red_dot_label)
+    red_dot_layout.add_widget(red_dot_checkbox)
+
+    # Таблица расстояний
+    planets_dists_layout = BoxLayout(spacing=10)
+
+    planets_dists_label = Label(text="Таблица расстояний:")
+    planets_dists_checkbox = CheckBox()
+    planets_dists_checkbox.active = True
+
+    planets_dists_checkbox.bind(active=mw.set_dists_table)
+
+    planets_dists_layout.add_widget(planets_dists_label)
+    planets_dists_layout.add_widget(planets_dists_checkbox)
+
+    # Отображение графиков
+    plot_show_layout = BoxLayout(spacing=10)
+
+    plot_show_label = Label(text='Графики:')
+    plot_show_checkbox = CheckBox()
+
+    plot_show_checkbox.bind(active=mw.set_plot_visible)
+
+    plot_show_layout.add_widget(plot_show_label)
+    plot_show_layout.add_widget(plot_show_checkbox)
+
+    # Виджеты для изменения масштаба орбиты Луны
+    moon_orbit_layout = BoxLayout(spacing=10)
+
+    moon_orbit_label = Label(text="Масштаб Луны:")
+    moon_orbit_scale = Label(text="50x")
+    moon_orbit_slider = Slider(min=1, max=150, value=50)
+
+    mw.moon_orbit_label = moon_orbit_scale
+    moon_orbit_slider.bind(on_touch_move=lambda instance, touch: mw.set_moon_orbit_scale(instance.value))
+    moon_orbit_slider.bind(on_touch_up=lambda instance, touch: mw.set_moon_orbit_scale(instance.value))    
+
+    moon_orbit_layout.add_widget(moon_orbit_label)
+    moon_orbit_layout.add_widget(moon_orbit_scale)
+    moon_orbit_layout.add_widget(moon_orbit_slider)
 
     # Измененние масштаба
+    """
     scale_layout = BoxLayout(spacing=10)
     
     scale_label = Label(text="Масштаб:")
@@ -141,6 +295,7 @@ def build_control_panel(control_panel, mw, change_color):
     scale_layout.add_widget(scale_label)
     scale_layout.add_widget(scale_plus_btn)
     scale_layout.add_widget(scale_minus_btn)
+    """
 
     # Изменение скорости
     speed_layout = BoxLayout(spacing=10)
@@ -190,9 +345,24 @@ def build_control_panel(control_panel, mw, change_color):
     # Метка с датой
     date_label = Label(font_size=30)
 
+    plot_widget = PlotWidget()
+    mw.add_widget(plot_widget)
+    mw.plot_widget = plot_widget
+
     left_space.add_widget(theme_layout)
-    left_space.add_widget(btn)
-    left_space.add_widget(scale_layout)
+    left_space.add_widget(origin_layout)
+    left_space.add_widget(trajectory_all_label)
+    left_space.add_widget(trajectory_inner_layout)
+    left_space.add_widget(trajectory_outer_layout)
+    #left_space.add_widget(btn)
+    for layout in layouts:
+        left_space.add_widget(layout)
+    left_space.add_widget(planet_names_layout)
+    left_space.add_widget(red_dot_layout)
+    left_space.add_widget(planets_dists_layout)
+    left_space.add_widget(plot_show_layout)
+    left_space.add_widget(moon_orbit_layout)
+    #left_space.add_widget(scale_layout)
     left_space.add_widget(speed_layout)
     left_space.add_widget(pause_btn)
     left_space.add_widget(date_enter_label)
@@ -203,11 +373,16 @@ def build_control_panel(control_panel, mw, change_color):
 
 
     control_panel.buttons += dropdown_buttons
-    control_panel.buttons += [ad_button, bc_button, date_dropdown_button, btn, scale_plus_btn, scale_minus_btn, speed_plus_btn,
+    control_panel.buttons += origin_dropdown_buttons
+    control_panel.buttons += [ad_button, bc_button, date_dropdown_button, speed_plus_btn,
                                 speed_minus_btn, pause_btn, date_enter_button, add_track_button]
-    control_panel.labels += [track_label, scale_label, speed_label, date_label, theme_label, date_enter_label]
+    control_panel.labels += object_labels
+    control_panel.labels += static_labels
+    control_panel.labels += length_labels
+    control_panel.labels += [plot_show_label, planets_dists_label, trajectory_all_label, trajectory_length_label, trajectory_time_label, planet_names_label, origin_label, track_label, speed_label, date_label, theme_label, moon_orbit_label, moon_orbit_scale, red_dot_label, date_enter_label]
 
     Clock.schedule_interval(mw.update, 1.0/config.FPS)
+    Clock.schedule_interval(mw.draw_plots, 1.0/5)
     update_label_date = lambda x: mw.refresh_date(date_label)
     Clock.schedule_interval(update_label_date, 1.0/config.DATE_LABEL_REFRESH_RATE)
 
